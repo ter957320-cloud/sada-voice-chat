@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>صدى — غرف صوتية عربية</title>
+  <meta name="description" content="صدى تطبيق غرف صوتية عربية مع حسابات مستخدمين وغرف شخصية ورسائل صوتية وتثبيت مباشر على الهاتف." />
+  <meta name="theme-color" content="#0b0f14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="صدى" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Auth Gate -->
+    <main id="authView" class="auth-view hidden">
+      <div class="auth-card">
+        <div class="auth-brand">
+          <img src="/icons/icon-192.png" alt="شعار صدى" class="auth-logo" width="68" height="68" />
+          <h1>صدى</h1>
+          <p>أنشئ حسابك، احصل على غرفتك الصوتية الشخصية، وتواصل مع أصدقائك فوراً.</p>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab is-active" data-auth-tab="login">تسجيل الدخول</button>
+          <button type="button" class="auth-tab" data-auth-tab="register">حساب جديد</button>
+        </div>
+
+        <form id="loginForm" class="auth-form">
+          <label class="field">
+            <span>اسم المستخدم (@username)</span>
+            <input id="loginUsername" type="text" dir="ltr" placeholder="mohamed" autocomplete="username" required />
+          </label>
+          <label class="field">
+            <span>كلمة المرور</span>
+            <input id="loginPassword" type="password" placeholder="••••••••" autocomplete="current-password" required />
+          </label>
+          <p id="loginError" class="form-error hidden" role="alert"></p>
+          <button type="submit" class="btn btn-primary btn-block">دخول</button>
+        </form>
+
+        <form id="registerForm" class="auth-form hidden">
+          <label class="field">
+            <span>الاسم الظاهر</span>
+            <input id="regDisplayName" type="text" maxlength="28" placeholder="مثال: محمد علي" required />
+          </label>
+          <label class="field">
+            <span>اسم المستخدم (إنجليزي وأرقام فقط)</span>
+            <input id="regUsername" type="text" dir="ltr" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" placeholder="mohamed_ali" autocomplete="username" required />
+          </label>
+          <label class="field">
+            <span>كلمة المرور (6 أحرف على الأقل)</span>
+            <input id="regPassword" type="password" minlength="6" placeholder="••••••••" autocomplete="new-password" required />
+          </label>
+          <div class="field">
+            <span>لون حسابك</span>
+            <div class="swatch-row" id="regSwatches">
+              <button type="button" class="swatch is-active" data-color="#10b981" style="--swatch:#10b981" aria-label="أخضر"></button>
+              <button type="button" class="swatch" data-color="#0ea5e9" style="--swatch:#0ea5e9" aria-label="أزرق"></button>
+              <button type="button" class="swatch" data-color="#f59e0b" style="--swatch:#f59e0b" aria-label="عنبر"></button>
+              <button type="button" class="swatch" data-color="#ef4444" style="--swatch:#ef4444" aria-label="مرجاني"></button>
+              <button type="button" class="swatch" data-color="#14b8a6" style="--swatch:#14b8a6" aria-label="تركوازي"></button>
+            </div>
+          </div>
+          <p id="regError" class="form-error hidden" role="alert"></p>
+          <button type="submit" class="btn btn-primary btn-block">إنشاء حسابي وغرفتي الشخصية</button>
+        </form>
+
+        <button id="authInstallBtn" type="button" class="btn btn-subtle btn-block hidden">
+          تثبيت التطبيق على جهازك
+        </button>
+      </div>
+    </main>
+
+    <!-- Main App Shell (Authenticated) -->
+    <div id="mainShell" class="main-shell hidden">
+      <header class="topbar">
+        <div class="brand-group">
+          <img src="/icons/icon-192.png" alt="صدى" class="header-logo" width="38" height="38" />
+          <div class="brand-copy">
+            <span class="brand-name">صدى</span>
+            <span id="connectionStatus" class="status-text" aria-live="polite">جارٍ الاتصال…</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="installAppBtn" class="btn btn-subtle btn-xs hidden" type="button">
+            <span>تثبيت التطبيق</span>
+          </button>
+          <button id="openAudioSettingsBtn" class="icon-btn" type="button" title="إعدادات الصوت" aria-label="إعدادات الصوت">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span class="btn-label-desktop">الصوت</span>
+          </button>
+          <button id="openCreateRoomBtn" class="btn btn-primary" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>غرفة جديدة</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Lobby / Hub View -->
+      <main id="lobbyView" class="lobby-view">
+        <!-- App Navigation Tabs -->
+        <nav class="hub-nav" aria-label="أقسام التطبيق">
+          <button type="button" class="hub-tab is-active" data-hub-tab="rooms">الغرف الصوتية</button>
+          <button type="button" class="hub-tab" data-hub-tab="people">الأعضاء والأصدقاء</button>
+          <button type="button" class="hub-tab" data-hub-tab="profile">حسابي</button>
+        </nav>
+
+        <!-- Rooms Tab -->
+        <section id="tabRooms" class="hub-section">
+          <!-- Personal Room Highlight Banner -->
+          <div class="personal-room-card">
+            <div class="personal-room-info">
+              <div id="personalRoomAvatar" class="avatar-circle avatar-md">م</div>
+              <div>
+                <div class="personal-kicker">غرفتك الصوتية الشخصية</div>
+                <h2 id="personalRoomTitle">غرفتي</h2>
+                <p id="personalRoomHandle" class="muted-meta" dir="ltr">@username</p>
+              </div>
+            </div>
+            <div class="personal-room-actions">
+              <button id="copyMyRoomLinkBtn" type="button" class="btn btn-subtle">نسخ رابط غرفتي</button>
+              <button id="enterMyRoomBtn" type="button" class="btn btn-primary">دخول غرفتي</button>
+            </div>
+          </div>
+
+          <div class="rooms-toolbar">
+            <h2>الغرف النشطة</h2>
+            <div class="rooms-filters">
+              <div class="search-field">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+                <input id="roomSearchInput" type="search" placeholder="ابحث عن غرفة أو مستخدم…" aria-label="بحث في الغرف" />
+              </div>
+              <div id="categoryFilterRow" class="category-tabs" role="tablist" aria-label="تصنيفات الغرف">
+                <button type="button" class="tab-chip is-active" data-category="الكل">الكل</button>
+                <button type="button" class="tab-chip" data-category="اجتماعي">اجتماعي</button>
+                <button type="button" class="tab-chip" data-category="شخصي">غرف شخصية</button>
+                <button type="button" class="tab-chip" data-category="تقنية">تقنية</button>
+                <button type="button" class="tab-chip" data-category="استرخاء">استرخاء</button>
+                <button type="button" class="tab-chip" data-category="ألعاب">ألعاب</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="roomsGrid" class="rooms-grid"></div>
+          <div id="roomsEmpty" class="empty-state hidden">
+            <p>لا توجد غرف مطابقة لبحثك حالياً.</p>
+            <button id="emptyCreateBtn" type="button" class="btn btn-subtle">أنشئ غرفة الآن</button>
+          </div>
+        </section>
+
+        <!-- People Tab -->
+        <section id="tabPeople" class="hub-section hidden">
+          <div class="rooms-toolbar">
+            <h2>الأعضاء والأصدقاء</h2>
+            <div class="search-field">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input id="userSearchInput" type="search" placeholder="ابحث بالاسم أو @username…" aria-label="بحث عن مستخدم" />
+            </div>
+          </div>
+          <div id="usersGrid" class="users-grid"></div>
+          <div id="usersEmpty" class="empty-state hidden">
+            <p>لا يوجد مستخدمون مطابقون للبحث.</p>
+          </div>
+        </section>
+
+        <!-- Profile Tab -->
+        <section id="tabProfile" class="hub-section hidden">
+          <div class="profile-panel">
+            <div class="profile-panel-head">
+              <div id="profileAvatarBig" class="avatar-circle avatar-lg">م</div>
+              <div class="profile-panel-meta">
+                <h2 id="profileDisplayNameLabel">—</h2>
+                <p id="profileUsernameLabel" class="muted-meta" dir="ltr">@username</p>
+                <div class="follow-stats">
+                  <span><strong id="followersCount">0</strong> متابع</span>
+                  <span><strong id="followingCount">0</strong> تتابع</span>
+                </div>
+              </div>
+            </div>
+
+            <form id="profileEditForm" class="modal-form" style="padding:0;">
+              <label class="field">
+                <span>الاسم الظاهر</span>
+                <input id="editDisplayName" type="text" maxlength="28" required />
+              </label>
+              <label class="field">
+                <span>نبذة عنك</span>
+                <input id="editBio" type="text" maxlength="120" placeholder="جملة قصيرة تظهر في ملفك" />
+              </label>
+              <div class="field">
+                <span>لون الصورة الرمزية</span>
+                <div class="swatch-row" id="editSwatches">
+                  <button type="button" class="swatch" data-color="#10b981" style="--swatch:#10b981" aria-label="أخضر"></button>
+                  <button type="button" class="swatch" data-color="#0ea5e9" style="--swatch:#0ea5e9" aria-label="أزرق"></button>
+                  <button type="button" class="swatch" data-color="#f59e0b" style="--swatch:#f59e0b" aria-label="عنبر"></button>
+                  <button type="button" class="swatch" data-color="#ef4444" style="--swatch:#ef4444" aria-label="مرجاني"></button>
+                  <button type="button" class="swatch" data-color="#14b8a6" style="--swatch:#14b8a6" aria-label="تركوازي"></button>
+                </div>
+              </div>
+              <div class="profile-actions-row">
+                <button type="submit" class="btn btn-primary">حفظ التعديلات</button>
+                <button id="quickMicTestBtn" type="button" class="btn btn-subtle">اختبار الميكروفون</button>
+                <button id="logoutBtn" type="button" class="btn btn-danger-outline">تسجيل الخروج</button>
+              </div>
+            </form>
+
+            <div id="lobbyMicMeter" class="lobby-mic-meter hidden" aria-live="polite">
+              <canvas id="lobbyWaveCanvas" width="420" height="44"></canvas>
+              <span id="lobbyMicStatus">تحدّث الآن لمشاهدة مستوى الصوت</span>
+            </div>
+
+            <div id="iosInstallHint" class="install-hint hidden">
+              لتثبيت التطبيق على iPhone: اضغط زر المشاركة في Safari ثم اختر <strong>«إضافة إلى الشاشة الرئيسية»</strong>.
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Active Voice Room View -->
+      <section id="roomView" class="room-view hidden" aria-label="الغرفة الصوتية النشطة">
+        <div class="room-layout">
+          <div class="stage-column">
+            <div class="stage-header">
+              <div class="stage-title-block">
+                <div class="stage-heading-row">
+                  <h2 id="activeRoomTitle">—</h2>
+                  <span id="activeRoomCategory" class="category-label">عام</span>
+                  <span id="activeRoomLockBadge" class="category-label lock-badge hidden">خاصة 🔒</span>
+                  <span id="activeRoomModeBadge" class="category-label">مايك مفتوح</span>
+                  <span id="callTimer" class="call-timer" dir="ltr">00:00</span>
+                </div>
+                <p id="activeRoomTopic" class="stage-topic"></p>
+              </div>
+              <div class="stage-header-actions">
+                <button id="roomSettingsBtn" class="icon-btn hidden" type="button" title="إعدادات الغرفة">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                  <span class="btn-label-desktop">إدارة الغرفة</span>
+                </button>
+                <button id="copyInviteBtn" class="icon-btn" type="button" title="نسخ رابط الدعوة">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  </svg>
+                  <span class="btn-label-desktop">نسخ الرابط</span>
+                </button>
+                <button id="toggleChatMobileBtn" class="icon-btn chat-toggle-btn" type="button" aria-label="إظهار المحادثة">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                  <span id="unreadBadge" class="unread-dot hidden" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+
+            <div id="micNoticeBanner" class="notice-banner hidden" role="status">
+              <span id="micNoticeText">تم الدخول بوضع الاستماع فقط.</span>
+              <button id="retryMicBtn" type="button" class="link-btn">إعادة المحاولة</button>
+            </div>
+
+            <div class="stage-canvas-wrap">
+              <div id="reactionOverlay" class="reaction-overlay" aria-hidden="true"></div>
+              <div id="speakersSection">
+                <div class="stage-section-label">على المنصة (المتحدثون)</div>
+                <div id="speakersGrid" class="participants-grid"></div>
+              </div>
+              <div id="listenersSection" class="listeners-section hidden">
+                <div class="stage-section-label">المستمعون</div>
+                <div id="listenersGrid" class="participants-grid listeners-grid"></div>
+              </div>
+            </div>
+
+            <!-- Control Dock -->
+            <div class="control-dock" role="toolbar" aria-label="أدوات التحكم الصوتي">
+              <div class="dock-visualizer" title="مستوى صوت الميكروفون">
+                <canvas id="selfMeterCanvas" width="72" height="28"></canvas>
+              </div>
+
+              <button id="muteBtn" type="button" class="dock-btn" aria-pressed="false" title="كتم / فتح الميكروفون (M)">
+                <svg class="icon-mic-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+                <svg class="icon-mic-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="2" x2="22" y1="2" y2="22" />
+                  <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
+                  <path d="M5 10v2a7 7 0 0 0 12 5" />
+                  <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33" />
+                  <path d="M9 9v3a3 3 0 0 0 5.12 2.12" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+                <span>الميكروفون</span>
+              </button>
+
+              <button id="deafenBtn" type="button" class="dock-btn" aria-pressed="false" title="كتم السماعات">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
+                </svg>
+                <span>السماعات</span>
+              </button>
+
+              <button id="pttBtn" type="button" class="dock-btn" aria-pressed="false" title="اضغط للتحدث (Space)">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="6" width="20" height="12" rx="2.5" />
+                  <path d="M7 14h10" />
+                </svg>
+                <span>اضغط للتحدث</span>
+              </button>
+
+              <button id="handBtn" type="button" class="dock-btn" aria-pressed="false" title="رفع اليد / طلب الميكروفون (H)">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 11V6a2 2 0 0 0-4 0v4" />
+                  <path d="M14 10V4a2 2 0 0 0-4 0v6" />
+                  <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
+                  <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+                </svg>
+                <span id="handBtnLabel">رفع اليد</span>
+              </button>
+
+              <div class="reaction-picker-wrap">
+                <button id="reactionBtn" type="button" class="dock-btn" title="إرسال تفاعل">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                    <line x1="9" x2="9.01" y1="9" y2="9" />
+                    <line x1="15" x2="15.01" y1="9" y2="9" />
+                  </svg>
+                  <span>تفاعل</span>
+                </button>
+                <div id="reactionMenu" class="reaction-menu hidden" role="menu">
+                  <button type="button" data-emoji="👏">👏</button>
+                  <button type="button" data-emoji="🔥">🔥</button>
+                  <button type="button" data-emoji="❤️">❤️</button>
+                  <button type="button" data-emoji="😂">😂</button>
+                  <button type="button" data-emoji="👍">👍</button>
+                  <button type="button" data-emoji="✨">✨</button>
+                  <button type="button" data-emoji="🎧">🎧</button>
+                </div>
+              </div>
+
+              <button id="leaveRoomBtn" type="button" class="dock-btn dock-btn-danger" title="مغادرة الغرفة">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" x2="9" y1="12" y2="12" />
+                </svg>
+                <span>مغادرة</span>
+              </button>
+            </div>
+          </div>
+
+          <aside id="chatPanel" class="chat-panel" aria-label="محادثة الغرفة">
+            <div class="chat-header">
+              <div>
+                <h3>المحادثة والرسائل الصوتية</h3>
+                <span id="roomMemberCountLabel" class="muted-meta">0 مشاركين</span>
+              </div>
+              <button id="closeChatMobileBtn" type="button" class="icon-btn icon-only mobile-only" aria-label="إغلاق المحادثة">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+
+            <div id="voiceRecBar" class="voice-rec-bar hidden">
+              <span class="rec-indicator"></span>
+              <span id="voiceRecTimer" dir="ltr">00:00</span>
+              <span class="rec-hint">جارٍ تسجيل رسالة صوتية…</span>
+              <button id="cancelVoiceRecBtn" type="button" class="link-btn danger-link">إلغاء</button>
+              <button id="sendVoiceRecBtn" type="button" class="btn btn-primary btn-xs">إرسال</button>
+            </div>
+
+            <form id="chatForm" class="chat-composer" autocomplete="off">
+              <button id="recordVoiceBtn" type="button" class="composer-icon-btn" title="تسجيل رسالة صوتية" aria-label="تسجيل رسالة صوتية">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" x2="12" y1="19" y2="22" />
+                </svg>
+              </button>
+              <input id="chatInput" type="text" maxlength="600" placeholder="اكتب رسالة أو سجّل مقطعاً صوتياً…" />
+              <button type="submit" class="composer-send-btn" aria-label="إرسال الرسالة">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m22 2-7 20-4-9-9-4Z" />
+                  <path d="M22 2 11 13" />
+                </svg>
+              </button>
+            </form>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Create / Edit Room Modal -->
+  <div id="createRoomModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="createRoomTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="createRoomTitle">إنشاء غرفة صوتية جديدة</h3>
+        <button type="button" class="icon-btn icon-only" data-close-modal="createRoomModal" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="createRoomForm" class="modal-form">
+        <label class="field">
+          <span>اسم الغرفة</span>
+          <input id="newRoomTitle" type="text" maxlength="48" placeholder="مثال: جلسة قهوة وسوالف" required />
+        </label>
+        <label class="field">
+          <span>موضوع الغرفة</span>
+          <input id="newRoomTopic" type="text" maxlength="120" placeholder="نبذة مختصرة عن محور الحديث" />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>التصنيف</span>
+            <select id="newRoomCategory">
+              <option value="اجتماعي">اجتماعي</option>
+              <option value="تقنية">تقنية</option>
+              <option value="استرخاء">استرخاء</option>
+              <option value="ألعاب">ألعاب</option>
+              <option value="تعليم">تعليم</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>أقصى عدد</span>
+            <input id="newRoomMax" type="number" min="2" max="24" value="12" />
+          </label>
+        </div>
+        <label class="field">
+          <span>نظام الميكروفون</span>
+          <select id="newRoomMicMode">
+            <option value="open">مايك مفتوح للجميع</option>
+            <option value="stage">منصة (المضيف يوزّع المايك برفع اليد)</option>
+          </select>
+        </label>
+        <label class="toggle-row inline-toggle">
+          <span>غرفة خاصة (محمية بكلمة مرور)</span>
+          <input id="newRoomPrivate" type="checkbox" />
+        </label>
+        <label id="newRoomPasswordWrap" class="field hidden">
+          <span>كلمة مرور الغرفة</span>
+          <input id="newRoomPassword" type="text" maxlength="32" placeholder="أدخل كلمة مرور (3 أحرف على الأقل)" />
+        </label>
+        <div class="modal-actions">
+          <button id="deleteRoomBtn" type="button" class="btn btn-danger-outline hidden">حذف الغرفة</button>
+          <div style="flex:1"></div>
+          <button type="button" class="btn btn-subtle" data-close-modal="createRoomModal">إلغاء</button>
+          <button id="saveRoomSubmitBtn" type="submit" class="btn btn-primary">إنشاء والانضمام</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Room Password Prompt Modal -->
+  <div id="roomPassModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="roomPassTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="roomPassTitle">غرفة خاصة</h3>
+        <button type="button" class="icon-btn icon-only" data-close-modal="roomPassModal" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="roomPassForm" class="modal-form">
+        <p class="field-hint">هذه الغرفة محمية بكلمة مرور. أدخلها للانضمام.</p>
+        <label class="field">
+          <span>كلمة مرور الغرفة</span>
+          <input id="joinRoomPassword" type="password" required placeholder="••••••••" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-subtle" data-close-modal="roomPassModal">إلغاء</button>
+          <button type="submit" class="btn btn-primary">دخول</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Audio Settings Modal -->
+  <div id="audioSettingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="audioSettingsTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="audioSettingsTitle">إعدادات الصوت والميكروفون</h3>
+        <button type="button" class="icon-btn icon-only" data-close-modal="audioSettingsModal" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-form">
+        <label class="field">
+          <span>الميكروفون (جهاز الإدخال)</span>
+          <select id="micSelect"><option value="">الميكروفون الافتراضي</option></select>
+        </label>
+        <label class="field">
+          <span>السماعات (جهاز الإخراج)</span>
+          <select id="speakerSelect"><option value="">السماعات الافتراضية</option></select>
+        </label>
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <span>عزل الضوضاء</span>
+            <input id="optNoise" type="checkbox" checked />
+          </label>
+          <label class="toggle-row">
+            <span>إلغاء الصدى</span>
+            <input id="optEcho" type="checkbox" checked />
+          </label>
+          <label class="toggle-row">
+            <span>موازن الصوت التلقائي</span>
+            <input id="optGain" type="checkbox" checked />
+          </label>
+          <label class="toggle-row">
+            <span>مؤثرات الدخول والمغادرة الصوتية</span>
+            <input id="optChimes" type="checkbox" checked />
+          </label>
+        </div>
+        <div class="loopback-box">
+          <div class="loopback-head">
+            <span>اختبار الصوت المحلي</span>
+            <button id="toggleLoopbackBtn" type="button" class="btn btn-subtle btn-xs">بدء الاختبار</button>
+          </div>
+          <canvas id="settingsWaveCanvas" width="380" height="44"></canvas>
+          <p class="field-hint">استخدم سماعات الرأس عند سماع صدى صوتك لتجنب التصفير.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+  <div id="remoteAudioContainer" class="sr-only" aria-hidden="true"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/audio.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

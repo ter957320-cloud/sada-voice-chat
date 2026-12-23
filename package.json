@@ -1,0 +1,17 @@
+{
+  "name": "sada-voice-chat",
+  "version": "2.0.0",
+  "description": "صدى — تطبيق غرف صوتية عربية مع حسابات مستخدمين، غرف شخصية، صلاحيات مضيف، وتثبيت كتطبيق (PWA)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "dev": "node --no-warnings --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
